@@ -1,0 +1,505 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Strefy oświetlenia Ziemi</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap">
+<style>
+/* Układ: po lewej scena z animacją, po prawej karta z krótkim tekstem. Jeden krok = jedna myśl. Spokojne kolory, stałe miejsca przycisków. */
+:root{
+  --bg:#f2f5fa; --panel:#ffffff; --fg:#1b2633; --muted:#4f5f76; --line:#d3dcea;
+  --accent:#2a64b0; --accent-ink:#ffffff; --soft:#e4eefb;
+  --okbg:#e0f3e8; --oktx:#14633c; --trybg:#fff1d4; --trytx:#7a4f00;
+  --stage:#0e1a2e;
+  --font:'Atkinson Hyperlegible',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#10161e; --panel:#19212c; --fg:#e7edf5; --muted:#a6b4c8; --line:#2c3848;
+  --accent:#7fb2f0; --accent-ink:#0b1623; --soft:#213046;
+  --okbg:#173326; --oktx:#8fe0b4; --trybg:#3a2e12; --trytx:#f2cd7e; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#10161e; --panel:#19212c; --fg:#e7edf5; --muted:#a6b4c8; --line:#2c3848;
+  --accent:#7fb2f0; --accent-ink:#0b1623; --soft:#213046;
+  --okbg:#173326; --oktx:#8fe0b4; --trybg:#3a2e12; --trytx:#f2cd7e; color-scheme:dark}
+
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--font);font-size:18px;line-height:1.6;
+  padding-block:20px 36px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1100px;margin:0 auto}
+h1{font-size:clamp(26px,4vw,34px);line-height:1.2;margin:0 0 4px;text-wrap:balance}
+.sub{margin:0 0 16px;color:var(--muted)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+
+#dots{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px;padding:0;list-style:none}
+.dot{width:44px;height:44px;border-radius:50%;border:2px solid var(--accent);background:var(--panel);color:var(--accent);font:700 17px var(--font);cursor:pointer}
+.dot[aria-current="step"]{background:var(--accent);color:var(--accent-ink)}
+
+.navrow{display:flex;gap:12px;align-items:center;justify-content:space-between;margin:0 0 18px}
+.navrow .where{color:var(--muted);font-size:16px;text-align:center}
+.btn{min-height:48px;padding:8px 20px;border-radius:12px;border:2px solid var(--accent);background:var(--panel);color:var(--accent);font:700 18px var(--font);cursor:pointer}
+.btn.primary{background:var(--accent);color:var(--accent-ink)}
+.btn[disabled]{opacity:.45;cursor:default}
+.btn.small{min-height:44px;font-size:16px;padding:6px 14px}
+.btn.small.on{background:var(--accent);color:var(--accent-ink)}
+
+.layout{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:20px;align-items:start}
+.layout.single{grid-template-columns:minmax(0,1fr)}
+@media (max-width:860px){.layout{grid-template-columns:minmax(0,1fr)}}
+.stagewrap{min-width:0}
+svg#stage{display:block;width:100%;height:auto;border-radius:18px}
+.stagebg{fill:var(--stage)}
+.t{fill:#eaf2ff;font-family:var(--font);font-size:18px}
+.t.sm{font-size:15px}.t.xs{font-size:13px;fill:#b9c8e0}.t.b{font-weight:700;font-size:17px}
+.hud{font-weight:700;font-size:17px}
+
+.controls{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:12px}
+.controls label{font-size:16px;color:var(--muted)}
+.controls select{min-height:44px;font:inherit;font-size:16px;color:var(--fg);background:var(--panel);border:2px solid var(--line);border-radius:10px;padding:4px 8px}
+.slide{display:flex;align-items:center;gap:10px;flex:1 1 220px;min-width:0}
+.slide input{flex:1;min-width:0;height:32px;accent-color:var(--accent)}
+.jumps{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+
+.card{background:var(--panel);border:2px solid var(--line);border-radius:16px;padding:22px;min-width:0}
+.kicker{font-size:14px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 6px}
+h2{font-size:26px;line-height:1.25;margin:0 0 12px;text-wrap:balance}
+h3{font-size:19px;margin:20px 0 8px}
+#body p{margin:0 0 12px;max-width:62ch}
+#body ul{margin:0 0 12px;padding-left:22px;max-width:62ch}
+#body li{margin:0 0 8px}
+.fact{background:var(--soft);border-radius:12px;padding:10px 14px;font-size:16px;margin:14px 0}
+.tablewrap{overflow-x:auto;margin:12px 0}
+table.cmp{border-collapse:collapse;font-size:16px;width:100%;min-width:420px}
+.cmp th,.cmp td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+.cmp th{background:var(--soft)}
+.say{border-top:2px dashed var(--line);margin-top:16px;padding-top:14px}
+.say h3{margin:0 0 6px;font-size:14px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+.say p{margin:0 0 10px;font-size:20px;font-weight:700;line-height:1.5}
+
+details.qa{border:2px solid var(--line);border-radius:12px;padding:6px 14px;margin:8px 0}
+details.qa summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:pointer}
+details.qa[open]{background:var(--soft)}
+details.qa p{margin:0 0 10px}
+fieldset{border:0;padding:0;margin:0 0 16px}
+legend{font-weight:700;padding:0;margin-bottom:6px}
+.opt{display:block;width:100%;text-align:left;min-height:48px;margin:6px 0;padding:8px 14px;border-radius:12px;border:2px solid var(--line);background:var(--panel);color:var(--fg);font:inherit;cursor:pointer}
+.opt.ok{background:var(--okbg);border-color:var(--oktx)}
+.opt.no{background:var(--trybg);border-color:var(--trytx)}
+.fb{margin:6px 0 0;padding:8px 12px;border-radius:10px;font-size:16px}
+.fb:empty{display:none}
+.fb.good{background:var(--okbg);color:var(--oktx)}
+.fb.try{background:var(--trybg);color:var(--trytx)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+
+<div class="wrap">
+<h1>Strefy oświetlenia Ziemi</h1>
+<p class="sub">Dlaczego jedne miejsca są gorące, a inne zimne. Wszystko dzieje się dopiero po naciśnięciu przycisku.</p>
+<ol id="dots" aria-label="Kroki"></ol>
+<div class="navrow">
+  <button class="btn" id="prev" type="button">← Wstecz</button>
+  <span class="where" id="where"></span>
+  <button class="btn primary" id="next" type="button">Dalej →</button>
+</div>
+
+<div class="layout" id="layout">
+  <section class="stagewrap" id="stagewrap">
+    <svg id="stage" viewBox="0 0 640 400" role="img" aria-label="">
+      <defs>
+        <radialGradient id="sunG"><stop offset="0" stop-color="#fff3b0"/><stop offset="1" stop-color="#f2b632"/></radialGradient>
+        <radialGradient id="halo"><stop offset="0" stop-color="#f2b632" stop-opacity=".45"/><stop offset="1" stop-color="#f2b632" stop-opacity="0"/></radialGradient>
+        <radialGradient id="shade" cx=".35" cy=".3" r=".85"><stop offset="0" stop-color="#ffffff" stop-opacity=".2"/><stop offset=".6" stop-color="#ffffff" stop-opacity="0"/><stop offset="1" stop-color="#000000" stop-opacity=".28"/></radialGradient>
+        <marker id="arrG" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#f2b632"/></marker>
+        <clipPath id="gClip"><circle r="125"/></clipPath>
+      </defs>
+      <rect class="stagebg" width="640" height="400"/>
+      <g id="stars"></g>
+
+      <g id="sunGrp">
+        <circle cx="-10" cy="200" r="170" fill="url(#halo)"/>
+        <circle cx="-10" cy="200" r="70" fill="url(#sunG)"/>
+        <text class="t" x="24" y="292">Słońce</text>
+      </g>
+      <g id="rays"></g>
+
+      <g id="globe">
+        <circle r="125" fill="#3b72b0"/>
+        <g clip-path="url(#gClip)">
+          <g id="tiltG">
+            <g id="bands"></g>
+            <g id="linesG"></g>
+            <g id="pin"></g>
+          </g>
+        </g>
+        <circle r="125" fill="url(#shade)"/>
+        <path id="night" d="M0 -125 A125 125 0 0 1 0 125 Z" fill="#050c1e" fill-opacity=".55"/>
+        <circle r="125" fill="none" stroke="#ffffff" stroke-opacity=".55" stroke-width="2"/>
+        <g id="axisG">
+          <line x1="0" y1="-152" x2="0" y2="152" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>
+          <g id="axLet"><text class="t b" x="0" y="-158" text-anchor="middle">N</text><text class="t b" x="0" y="174" text-anchor="middle">S</text></g>
+        </g>
+        <g id="zen"><circle r="14" fill="#ffd23f" fill-opacity=".35"/><circle r="7" fill="#ffd23f" stroke="#ffffff" stroke-width="2.5"/></g>
+        <g id="poleLbl">
+          <text class="t sm" x="0" y="-160" text-anchor="middle">biegun północny</text>
+          <text class="t sm" x="0" y="178" text-anchor="middle">biegun południowy</text>
+        </g>
+        <g id="lineLbl"></g>
+        <g id="dn">
+          <text class="t" x="-62" y="9" text-anchor="middle" style="font-size:24px;font-weight:700">dzień</text>
+          <text class="t" x="62" y="9" text-anchor="middle" style="font-size:24px;font-weight:700">noc</text>
+        </g>
+      </g>
+
+      <g id="beamG"></g>
+      <g id="legend4"></g>
+      <g id="legend5"></g>
+
+      <text id="hudT" class="t hud" x="20" y="30"></text>
+      <text id="hudB1" class="t hud" x="20" y="348"></text>
+      <text id="hudB2" class="t hud" x="20" y="371"></text>
+      <text id="hudB3" class="t hud" x="20" y="393"></text>
+    </svg>
+
+    <div class="controls" id="controls">
+      <button class="btn primary" id="play" type="button" aria-pressed="false">Uruchom animację</button>
+      <span><label for="spd">Szybkość</label> <select id="spd"><option value="1" selected>Wolno</option><option value="2">Normalnie</option></select></span>
+    </div>
+    <div class="controls" id="sliders">
+      <span class="slide" id="latSlide"><label for="latIn">Szerokość geograficzna</label><input id="latIn" type="range" min="0" max="70" step="0.5" value="0"></span>
+      <span class="slide" id="daySlide"><label for="dayIn">Data</label><input id="dayIn" type="range" min="0" max="364" value="172"></span>
+    </div>
+    <div class="jumps" id="choices" hidden></div>
+  </section>
+
+  <section class="card" id="card">
+    <p class="kicker" id="kicker"></p>
+    <h2 id="h"></h2>
+    <div id="body" aria-live="polite"></div>
+    <div class="say" id="sayBox">
+      <h3>Powiedz w szkole</h3>
+      <p id="say"></p>
+      <button class="btn small" id="speak" type="button">Przeczytaj na głos</button>
+    </div>
+  </section>
+</div>
+</div>
+
+<script>
+(function(){
+'use strict';
+const $=s=>document.querySelector(s);
+const NS='http://www.w3.org/2000/svg';
+const el=(n,a,p)=>{const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e;};
+const rad=d=>d*Math.PI/180;
+const R=125,GY=200,CXS=360,CXP=205,RX0=92,DAYR=12;
+const S23=R*Math.sin(rad(23.5)),S66=R*Math.sin(rad(66.5));
+const ZC={polar:'#a9d8f5',temp:'#6bbf7a',hot:'#f0904a'};
+const ML=[31,28,31,30,31,30,31,31,30,31,30,31];
+const MN=['stycznia','lutego','marca','kwietnia','maja','czerwca','lipca','sierpnia','września','października','listopada','grudnia'];
+const dateOf=d=>{let n=Math.floor(d)%365,m=0;while(n>=ML[m]){n-=ML[m];m++;}return (n+1)+' '+MN[m];};
+const fmt=v=>String(Math.round(v*10)/10).replace('.',',');
+/* deklinacja Słońca: 21 III = dzień 79, 22 VI = 172, 23 IX = 265, 22 XII = 355 */
+function decl(d){
+  let x=((d%365)+365)%365;if(x<79)x+=365;let u;
+  if(x<172){u=(x-79)/93;return 23.5*Math.sin(Math.PI/2*u);}
+  if(x<265){u=(x-172)/93;return 23.5*Math.cos(Math.PI/2*u);}
+  if(x<355){u=(x-265)/90;return -23.5*Math.sin(Math.PI/2*u);}
+  u=(x-355)/89;return -23.5*Math.cos(Math.PI/2*u);
+}
+
+/* ---------- treść kroków ---------- */
+const QA=[
+ ['Co to są strefy oświetlenia Ziemi?','To pasy Ziemi, do których Słońce świeci w różny sposób. Jest ich pięć.'],
+ ['Jakie są strefy oświetlenia?','Jedna gorąca, dwie umiarkowane i dwie polarne.'],
+ ['Jakie linie oddzielają strefy?','Zwrotniki na szerokości 23,5° i koła podbiegunowe na szerokości 66,5°.'],
+ ['W której strefie leży Polska?','W północnej strefie umiarkowanej.'],
+ ['Gdzie Słońce bywa w zenicie?','Tylko w strefie gorącej, między zwrotnikami.'],
+ ['Co to jest dzień polarny?','To czas, gdy Słońce w ogóle nie zachodzi. Jest w strefach polarnych.']
+];
+const QUIZ=[
+ {q:'Ile jest stref oświetlenia Ziemi?',o:['3','5','7'],a:1,why:'Jedna gorąca, dwie umiarkowane i dwie polarne.',hint:'Policz: 1 + 2 + 2.'},
+ {q:'Gdzie leży strefa gorąca?',o:['Między zwrotnikami','Przy biegunach','Między zwrotnikiem a kołem podbiegunowym'],a:0,why:'Strefa gorąca leży między zwrotnikami, po obu stronach równika.',hint:'Ta strefa jest wokół równika.'},
+ {q:'Na jakiej szerokości leżą koła podbiegunowe?',o:['23,5°','66,5°','90°'],a:1,why:'90° − 23,5° = 66,5°.',hint:'Odejmij 23,5° od 90°.'},
+ {q:'W jakiej strefie leży Polska?',o:['Gorącej','Umiarkowanej','Polarnej'],a:1,why:'Polska leży w północnej strefie umiarkowanej.',hint:'Polska ma cztery pory roku.'},
+ {q:'Gdzie występuje dzień polarny?',o:['W strefie gorącej','W strefie umiarkowanej','W strefach polarnych'],a:2,why:'Dzień polarny i noc polarna są tylko w strefach polarnych.',hint:'Szukaj miejsca blisko biegunów.'}
+];
+const STEPS=[
+ {t:'Słońce oświetla połowę Ziemi',view:'lit',play:0,lat:0,day:0,choices:null,
+  alt:'Rysunek z boku: po lewej Słońce, jego promienie lecą w prawo i oświetlają lewą połowę Ziemi. Prawa połowa jest ciemna.',
+  body:()=>`<p>Słońce jest bardzo daleko od Ziemi. Jego promienie lecą do nas obok siebie, w jednym kierunku.</p>
+   <p>Ziemia jest kulą. Słońce zawsze oświetla tylko jej połowę. Po jasnej stronie jest <b>dzień</b>. Po ciemnej stronie jest <b>noc</b>.</p>
+   <p class="fact">Ciekawostka: światło ze Słońca leci do Ziemi około 8 minut.</p>`,
+  say:'Słońce zawsze oświetla połowę Ziemi. Po stronie oświetlonej jest dzień, a po drugiej noc.'},
+ {t:'Promienie padają pod różnym kątem',view:'angle',play:0,lat:1,day:0,
+  choices:[[0,'Równik'],[23.5,'Zwrotnik'],[52,'Polska'],[66.5,'Koło podbiegunowe']],
+  alt:'Rysunek z boku: wiązka promieni Słońca pada na Ziemię. Czerwony odcinek pokazuje oświetlony fragment powierzchni. Im dalej od równika, tym jest dłuższy.',
+  body:()=>`<p><b>Szerokość geograficzna</b> mówi, jak daleko od równika jest miejsce. Równik ma 0°, a biegun ma 90°.</p>
+   <p>Ziemia jest kulą, więc promienie Słońca padają na nią pod różnym kątem.</p>
+   <ul><li>Na równiku promienie padają <b>prosto</b>. Światło skupia się na małym obszarze. Jest tam gorąco.</li>
+   <li>Bliżej biegunów promienie padają <b>skośnie</b>. To samo światło rozlewa się na większy obszar. Jest tam zimniej.</li></ul>
+   <p>Przesuń suwak albo naciśnij nazwę miejsca. Zobacz, jak zmienia się czerwona linia na Ziemi. Napis „Obszar oświetlony: ×2” znaczy, że światło rozlewa się na dwa razy większy obszar niż na równiku.</p>
+   <p class="fact">Pomyśl o latarce. Gdy świecisz prosto w ścianę, plama jest mała i jasna. Gdy świecisz pod skosem, plama jest duża i blada.</p>`,
+  say:'Na równiku promienie Słońca padają prosto, a bliżej biegunów coraz bardziej skośnie. Dlatego na równiku jest cieplej niż przy biegunach.'},
+ {t:'Linie, które dzielą Ziemię',view:'lines',play:0,lat:0,day:0,
+  choices:[['all','Wszystkie linie'],['eq','Równik'],['trop','Zwrotniki'],['polar','Koła podbiegunowe']],
+  alt:'Ziemia z boku z pięcioma liniami: równik, dwa zwrotniki i dwa koła podbiegunowe. Każda linia ma podpis.',
+  body:()=>`<p>Na mapach rysuje się linie. Nazywamy je równoleżnikami. Pięć z nich jest bardzo ważnych:</p>
+   <ul><li><b>Równik</b>: szerokość 0°.</li>
+   <li><b>Zwrotnik Raka</b> i <b>zwrotnik Koziorożca</b>: szerokość 23,5° na północ i na południe.</li>
+   <li><b>Koło podbiegunowe północne</b> i <b>południowe</b>: szerokość 66,5°.</li></ul>
+   <p>Skąd te liczby? Oś Ziemi jest pochylona o 23,5°. Dlatego zwrotniki są 23,5° od równika.</p>
+   <p>Koła podbiegunowe: 90° − 23,5° = <b>66,5°</b>.</p>
+   <p>Naciśnij nazwę linii pod animacją, żeby zobaczyć ją osobno.</p>`,
+  say:'Równik ma 0 stopni. Zwrotniki leżą na 23,5 stopnia, a koła podbiegunowe na 66,5 stopnia szerokości geograficznej.'},
+ {t:'Pięć stref oświetlenia',view:'zones',play:0,lat:0,day:0,
+  choices:[['all','Wszystkie strefy'],['hot','Gorąca'],['temp','Umiarkowane'],['polar','Polarne']],
+  alt:'Ziemia podzielona na pięć kolorowych pasów: strefa gorąca pośrodku, po obu stronach strefy umiarkowane, a przy biegunach strefy polarne. Czerwona kropka pokazuje Polskę.',
+  body:()=>`<p>Linie z poprzedniego kroku dzielą Ziemię na <b>pięć stref oświetlenia</b>. Każda ma swój kolor.</p>
+   <div class="tablewrap"><table class="cmp"><tr><th>Strefa</th><th>Szerokość</th><th>Jak świeci Słońce</th></tr>
+   <tr><td>Gorąca (1)</td><td>od 23,5° S do 23,5° N</td><td>wysoko przez cały rok</td></tr>
+   <tr><td>Umiarkowane (2)</td><td>od 23,5° do 66,5°</td><td>raz wyżej, raz niżej</td></tr>
+   <tr><td>Polarne (2)</td><td>od 66,5° do 90°</td><td>nisko, a czasem wcale</td></tr></table></div>
+   <p>Czerwona kropka pokazuje, gdzie leży Polska. To <b>północna strefa umiarkowana</b>, na szerokości około 49°–55° N.</p>
+   <p>Naciśnij nazwę strefy pod animacją, żeby zobaczyć ją osobno.</p>`,
+  say:'Jest pięć stref oświetlenia: jedna gorąca, dwie umiarkowane i dwie polarne. Polska leży w północnej strefie umiarkowanej.'},
+ {t:'Słońce w ciągu roku',view:'year',play:1,lat:0,day:1,
+  choices:[[79,'21 marca'],[172,'22 czerwca'],[265,'23 września'],[355,'22 grudnia']],
+  alt:'Ziemia z pochyloną osią oświetlana przez Słońce z lewej strony. Żółta kropka pokazuje, nad jakim miejscem Słońce jest w zenicie w wybranym dniu roku.',
+  body:()=>`<p><b>Zenit</b> to punkt wysoko nad głową. Gdy Słońce jest w zenicie, stoi prosto nad tobą.</p>
+   <p>W ciągu roku Słońce jest w zenicie nad różnymi miejscami. Na rysunku to <b>żółta kropka</b>. Uruchom animację i patrz, jak kropka wędruje między zwrotnikami.</p>
+   <p>Dlatego strefy mają takie granice:</p>
+   <ul><li><b>Strefa gorąca:</b> tylko tu Słońce bywa w zenicie.</li>
+   <li><b>Strefy umiarkowane:</b> Słońce nigdy nie jest w zenicie. Każdego dnia jest dzień i noc.</li>
+   <li><b>Strefy polarne:</b> jest dzień polarny, gdy Słońce nie zachodzi, i noc polarna, gdy nie wschodzi. Na biegunie każde trwa około pół roku.</li></ul>
+   <p class="fact">21 marca i 23 września dzień i noc trwają mniej więcej po 12 godzin na całej Ziemi.</p>`,
+  say:'Słońce bywa w zenicie tylko w strefie gorącej. W strefach polarnych jest dzień polarny i noc polarna.'},
+ {t:'Powtórka przed szkołą',view:'none',play:0,lat:0,day:0,choices:null,alt:'',
+  body:()=>{
+    let h='<p>Najpierw odpowiedz na głos. Potem otwórz pytanie i sprawdź odpowiedź. Możesz to robić tyle razy, ile chcesz.</p>';
+    QA.forEach(x=>{h+=`<details class="qa"><summary>${x[0]}</summary><p>${x[1]}</p></details>`;});
+    h+='<h3>Mały quiz</h3><p>Wybierz odpowiedź. Jeśli nie wyjdzie, spróbuj jeszcze raz.</p>';
+    QUIZ.forEach((q,i)=>{h+=`<fieldset><legend>${i+1}. ${q.q}</legend>`+q.o.map((o,j)=>`<button type="button" class="opt" data-q="${i}" data-i="${j}">${o}</button>`).join('')+`<div class="fb" id="fb${i}" aria-live="polite"></div></fieldset>`;});
+    return h;},
+  say:''}
+];
+const N=STEPS.length;
+
+/* ---------- budowa sceny ---------- */
+let seed=11;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647;};
+for(let i=0;i<46;i++)el('circle',{cx:(rnd()*640).toFixed(0),cy:(rnd()*400).toFixed(0),r:(.7+rnd()*.9).toFixed(1),fill:'#ffffff','fill-opacity':(.25+rnd()*.35).toFixed(2)},$('#stars'));
+
+const raysG=$('#rays');
+[-108,-72,-36,0,36,72,108].forEach(function(y){
+  const xe=CXS-Math.sqrt(R*R-y*y)-3;
+  el('line',{x1:RX0,y1:GY+y,x2:xe.toFixed(1),y2:GY+y,stroke:'#f2b632','stroke-width':2.5,'marker-end':'url(#arrG)'},raysG);
+});
+
+const BANDS=[['polar',-R-2,-S66],['temp',-S66,-S23],['hot',-S23,S23],['temp',S23,S66],['polar',S66,R+2]];
+const bandEls=BANDS.map(b=>el('rect',{x:-R-4,y:b[1].toFixed(1),width:2*R+8,height:(b[2]-b[1]).toFixed(1),fill:ZC[b[0]],'data-z':b[0]},$('#bands')));
+
+const LN=[['eq',0,''],['trop',-S23,'10 6'],['trop',S23,'10 6'],['polar',-S66,'2 6'],['polar',S66,'2 6']];
+const lineEls=LN.map(function(l){
+  const e=el('line',{x1:-R-4,x2:R+4,y1:l[1].toFixed(1),y2:l[1].toFixed(1),stroke:'#ffffff','stroke-width':3,'data-k':l[0]},$('#linesG'));
+  if(l[2])e.setAttribute('stroke-dasharray',l[2]);return e;
+});
+
+const pinG=$('#pin'),py=-R*Math.sin(rad(52));
+el('circle',{cx:-30,cy:py.toFixed(1),r:7,fill:'#ff4d4d',stroke:'#ffffff','stroke-width':2.5},pinG);
+const pt=el('text',{x:-18,y:(py+5).toFixed(1),'class':'t sm',style:'paint-order:stroke;stroke:#0e1a2e;stroke-width:3px;font-weight:700'},pinG);pt.textContent='Polska';
+
+const LL=[['Koło podbiegunowe północne','66,5° N',-S66,'polar'],['Zwrotnik Raka','23,5° N',-S23,'trop'],['Równik','0°',0,'eq'],['Zwrotnik Koziorożca','23,5° S',S23,'trop'],['Koło podbiegunowe południowe','66,5° S',S66,'polar']];
+const llEls=LL.map(function(l){
+  const g=el('g',{'data-k':l[3]},$('#lineLbl')),x0=Math.sqrt(R*R-l[2]*l[2]);
+  el('line',{x1:x0.toFixed(1),y1:l[2].toFixed(1),x2:R+22,y2:l[2].toFixed(1),stroke:'#ffffff','stroke-opacity':.7,'stroke-width':1.5},g);
+  const t=el('text',{x:R+28,y:(l[2]+5).toFixed(1),'class':'t sm'},g);
+  const a=document.createElementNS(NS,'tspan');a.textContent=l[0]+' ';t.appendChild(a);
+  const b=document.createElementNS(NS,'tspan');b.setAttribute('style','fill:#f2b632;font-weight:700');b.textContent=l[1];t.appendChild(b);
+  return g;
+});
+
+const LG4=[['polar','Strefa polarna (zimna)','66,5° – 90° N',-100],['temp','Strefa umiarkowana','23,5° – 66,5° N',-50],['hot','Strefa gorąca','23,5° S – 23,5° N',0],['temp','Strefa umiarkowana','23,5° – 66,5° S',50],['polar','Strefa polarna (zimna)','66,5° – 90° S',100]];
+const lg4El=LG4.map(function(l){
+  const g=el('g',{'data-z':l[0]},$('#legend4'));
+  el('rect',{x:358,y:GY+l[3]-14,width:20,height:20,rx:4,fill:ZC[l[0]]},g);
+  const a=el('text',{x:388,y:GY+l[3]-1,'class':'t b'},g);a.textContent=l[1];
+  const b=el('text',{x:388,y:GY+l[3]+16,'class':'t xs'},g);b.textContent=l[2];
+  return g;
+});
+const lg5=$('#legend5');
+const h5=el('text',{x:506,y:GY-52,'class':'t b'},lg5);h5.textContent='Strefy:';
+[['hot','gorąca',-24],['temp','umiarkowane',8],['polar','polarne',40]].forEach(function(l){
+  el('rect',{x:506,y:GY+l[2]-14,width:18,height:18,rx:4,fill:ZC[l[0]]},lg5);
+  const t=el('text',{x:532,y:GY+l[2],'class':'t sm'},lg5);t.textContent=l[1];
+});
+
+const beamG=$('#beamG');
+const bPoly=el('polygon',{fill:'#f2b632','fill-opacity':.38},beamG);
+const bL1=el('line',{stroke:'#f2b632','stroke-width':2.5},beamG);
+const bL2=el('line',{stroke:'#f2b632','stroke-width':2.5},beamG);
+const bArc=el('path',{fill:'none',stroke:'#ff6b6b','stroke-width':7,'stroke-linecap':'round'},beamG);
+const bTan=el('line',{stroke:'#ffffff','stroke-width':2.5,'stroke-linecap':'round'},beamG);
+
+const globe=$('#globe'),tiltG=$('#tiltG'),axisG=$('#axisG'),night=$('#night'),zen=$('#zen'),
+ hudT=$('#hudT'),hudB1=$('#hudB1'),hudB2=$('#hudB2'),hudB3=$('#hudB3'),stage=$('#stage'),
+ playBtn=$('#play'),dayIn=$('#dayIn'),latIn=$('#latIn'),spd=$('#spd'),controls=$('#controls'),
+ sliders=$('#sliders'),latSlide=$('#latSlide'),daySlide=$('#daySlide'),chBox=$('#choices');
+
+/* ---------- stan ---------- */
+let step=0,view='lit',lat=0,day=172,sel3='all',sel4='all',playing=false,mult=1,last=0;
+const show=(e,on)=>{e.style.display=on?'':'none';};
+
+function updatePlay(){playBtn.textContent=playing?'Zatrzymaj':'Uruchom animację';playBtn.setAttribute('aria-pressed',playing?'true':'false');}
+
+function refreshChoices(){
+  chBox.querySelectorAll('button').forEach(function(b){
+    const v=b.dataset.v;let on=false;
+    if(view==='angle')on=Math.abs(lat-parseFloat(v))<.01;
+    else if(view==='lines')on=sel3===v;
+    else if(view==='zones')on=sel4===v;
+    else if(view==='year')on=Math.round(day)%365===parseInt(v,10);
+    b.classList.toggle('on',on);b.setAttribute('aria-pressed',on?'true':'false');
+  });
+}
+
+function render(){
+  const v=view;
+  const sunV=v==='lit'||v==='angle'||v==='year';
+  const zonesV=v==='zones'||v==='year';
+  const linesV=v==='lines'||v==='zones'||v==='year';
+  show($('#sunGrp'),sunV);show(raysG,sunV);raysG.setAttribute('opacity',v==='angle'?.35:1);
+  show(globe,v!=='none');
+  globe.setAttribute('transform','translate('+(sunV?CXS:CXP)+' '+GY+')');
+  const dl=v==='year'?decl(day):0;
+  tiltG.setAttribute('transform','rotate('+(-dl).toFixed(2)+')');
+  axisG.setAttribute('transform','rotate('+(-dl).toFixed(2)+')');
+  show($('#bands'),zonesV);show($('#linesG'),linesV);show(pinG,v==='zones');
+  show(night,sunV);show($('#dn'),v==='lit');
+  show(axisG,linesV);show($('#axLet'),v!=='lines');show($('#poleLbl'),v==='lines');
+  show($('#lineLbl'),v==='lines');show(zen,v==='year');
+  show($('#legend4'),v==='zones');show($('#legend5'),v==='year');show(beamG,v==='angle');
+  hudT.textContent='';hudB1.textContent='';hudB2.textContent='';hudB3.textContent='';
+
+  bandEls.forEach(b=>{b.style.opacity=(v==='zones'&&sel4!=='all'&&sel4!==b.dataset.z)?.22:1;});
+  lg4El.forEach(g=>{g.style.opacity=(sel4!=='all'&&sel4!==g.dataset.z)?.3:1;});
+  lineEls.forEach(l=>{l.style.opacity=(v==='lines'&&sel3!=='all'&&sel3!==l.dataset.k)?.2:1;});
+  llEls.forEach(g=>{g.style.opacity=(sel3!=='all'&&sel3!==g.dataset.k)?.25:1;});
+
+  if(v==='angle'){
+    const w=8,yp=-R*Math.sin(rad(lat));
+    const y1=Math.max(yp-w,-R+.5),y2=Math.min(yp+w,R-.5);
+    const x1=CXS-Math.sqrt(R*R-y1*y1),x2=CXS-Math.sqrt(R*R-y2*y2);
+    const a1=GY+y1,a2=GY+y2;
+    bPoly.setAttribute('points',RX0+','+a1.toFixed(1)+' '+x1.toFixed(1)+','+a1.toFixed(1)+' '+x2.toFixed(1)+','+a2.toFixed(1)+' '+RX0+','+a2.toFixed(1));
+    bL1.setAttribute('x1',RX0);bL1.setAttribute('y1',a1.toFixed(1));bL1.setAttribute('x2',x1.toFixed(1));bL1.setAttribute('y2',a1.toFixed(1));
+    bL2.setAttribute('x1',RX0);bL2.setAttribute('y1',a2.toFixed(1));bL2.setAttribute('x2',x2.toFixed(1));bL2.setAttribute('y2',a2.toFixed(1));
+    bArc.setAttribute('d','M'+x1.toFixed(1)+' '+a1.toFixed(1)+' A'+R+' '+R+' 0 0 0 '+x2.toFixed(1)+' '+a2.toFixed(1));
+    const Px=CXS-Math.sqrt(R*R-yp*yp),Py=GY+yp,nx=(Px-CXS)/R,ny=yp/R,tx=-ny,ty=nx;
+    bTan.setAttribute('x1',(Px-tx*42).toFixed(1));bTan.setAttribute('y1',(Py-ty*42).toFixed(1));
+    bTan.setAttribute('x2',(Px+tx*42).toFixed(1));bTan.setAttribute('y2',(Py+ty*42).toFixed(1));
+    const ratio=R*(Math.asin(y2/R)-Math.asin(y1/R))/(y2-y1);
+    hudB1.textContent='Szerokość geograficzna: '+fmt(lat)+'°'+(lat>0?' N':'');
+    hudB2.textContent='Słońce nad horyzontem: '+fmt(90-lat)+'°';
+    hudB3.textContent='Obszar oświetlony: ×'+ratio.toFixed(1).replace('.',',');
+    latIn.value=lat;
+  }
+  if(v==='year'){
+    hudT.textContent=dateOf(day);
+    const a=Math.abs(dl);
+    let z='Słońce w zenicie: ';
+    if(a<.5)z+='nad równikiem (0°)';
+    else z+=fmt(a)+'° '+(dl>0?'N':'S')+(a>=23.3?(dl>0?' (zwrotnik Raka)':' (zwrotnik Koziorożca)'):'');
+    hudB1.textContent=z;
+    if(dl>.3){hudB2.textContent='Biegun północny: dzień polarny';hudB3.textContent='Biegun południowy: noc polarna';}
+    else if(dl<-.3){hudB2.textContent='Biegun północny: noc polarna';hudB3.textContent='Biegun południowy: dzień polarny';}
+    else{hudB2.textContent='Dzień i noc trwają po 12 godzin';hudB3.textContent='na całej Ziemi';}
+    dayIn.value=Math.floor(day)%365;
+  }
+  refreshChoices();
+}
+
+function tick(ts){
+  if(!last)last=ts;
+  const dt=Math.min(.1,(ts-last)/1000);last=ts;
+  if(playing&&view==='year'){day=(day+DAYR*mult*dt)%365;render();}
+  requestAnimationFrame(tick);
+}
+
+function buildChoices(c){
+  chBox.innerHTML='';
+  if(!c){chBox.hidden=true;return;}
+  c.forEach(function(x){
+    const b=document.createElement('button');b.type='button';b.className='btn small';b.dataset.v=String(x[0]);b.textContent=x[1];
+    chBox.appendChild(b);
+  });
+  chBox.hidden=false;
+}
+
+function go(n){
+  step=Math.max(0,Math.min(N-1,n));
+  playing=false;updatePlay();
+  const S=STEPS[step];view=S.view;
+  if(view==='angle')lat=0;
+  if(view==='lines')sel3='all';
+  if(view==='zones')sel4='all';
+  if(view==='year')day=172;
+  const lastStep=step===N-1;
+  $('#kicker').textContent='Krok '+(step+1)+' z '+N;
+  $('#h').textContent=S.t;
+  $('#body').innerHTML=S.body();
+  $('#say').textContent=S.say;
+  $('#sayBox').hidden=lastStep;
+  $('#stagewrap').hidden=lastStep;
+  $('#layout').classList.toggle('single',lastStep);
+  stage.setAttribute('aria-label',S.alt);
+  controls.hidden=!S.play;
+  latSlide.hidden=!S.lat;daySlide.hidden=!S.day;sliders.hidden=!(S.lat||S.day);
+  buildChoices(S.choices);
+  document.querySelectorAll('.dot').forEach((d,i)=>{if(i===step)d.setAttribute('aria-current','step');else d.removeAttribute('aria-current');});
+  $('#prev').disabled=step===0;
+  $('#next').textContent=lastStep?'Od początku':'Dalej →';
+  $('#where').textContent='Krok '+(step+1)+' z '+N;
+  try{if('speechSynthesis' in window)speechSynthesis.cancel();}catch(e){}
+  const h='#krok-'+(step+1);if(location.hash!==h)location.hash=h;
+  render();
+}
+
+/* ---------- zdarzenia ---------- */
+STEPS.forEach(function(s,i){
+  const li=document.createElement('li'),b=document.createElement('button');
+  b.type='button';b.className='dot';b.textContent=i+1;b.setAttribute('aria-label','Krok '+(i+1)+': '+s.t);
+  b.addEventListener('click',()=>go(i));li.appendChild(b);$('#dots').appendChild(li);
+});
+$('#prev').addEventListener('click',()=>go(step-1));
+$('#next').addEventListener('click',()=>go(step===N-1?0:step+1));
+playBtn.addEventListener('click',function(){playing=!playing;last=0;updatePlay();});
+spd.addEventListener('change',()=>{mult=+spd.value;});
+latIn.addEventListener('input',function(){lat=parseFloat(latIn.value);render();});
+dayIn.addEventListener('input',function(){day=+dayIn.value;playing=false;updatePlay();render();});
+chBox.addEventListener('click',function(e){
+  const b=e.target.closest('button[data-v]');if(!b)return;
+  const v=b.dataset.v;
+  if(view==='angle')lat=parseFloat(v);
+  else if(view==='lines')sel3=v;
+  else if(view==='zones')sel4=v;
+  else if(view==='year'){day=parseInt(v,10);playing=false;updatePlay();}
+  render();
+});
+$('#body').addEventListener('click',function(e){
+  const b=e.target.closest('.opt');if(!b)return;
+  const qi=+b.dataset.q,oi=+b.dataset.i,Q=QUIZ[qi],fb=$('#fb'+qi);
+  b.parentNode.querySelectorAll('.opt').forEach(x=>x.classList.remove('ok','no'));
+  if(oi===Q.a){b.classList.add('ok');fb.className='fb good';fb.textContent='Dobrze! '+Q.why;}
+  else{b.classList.add('no');fb.className='fb try';fb.textContent='Spróbuj jeszcze raz. Podpowiedź: '+Q.hint;}
+});
+const sp=$('#speak');
+if(!('speechSynthesis' in window))sp.hidden=true;
+sp.addEventListener('click',function(){
+  try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance($('#say').textContent);u.lang='pl-PL';u.rate=.85;speechSynthesis.speak(u);}catch(e){}
+});
+window.addEventListener('hashchange',function(){const m=/^#krok-(\d)$/.exec(location.hash);if(m&&+m[1]-1!==step)go(+m[1]-1);});
+
+const m0=/^#krok-(\d)$/.exec(location.hash);
+go(m0?Math.min(N-1,+m0[1]-1):0);
+requestAnimationFrame(tick);
+})();
+</script>
+
+</body></html>
